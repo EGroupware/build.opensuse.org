@@ -81,6 +81,10 @@ COMPOSE="docker compose"
 docker help compose >/dev/null 2>&1 || COMPOSE="docker-compose"
 cd %{etc_dir}
 
+# %%attr(750,90,101) can NOT be used for the data dir: rpm only resolves names, so the numeric ids fall back to root:root and dovecot (uid 90) can not access it
+chown 90:101 %{data_dir}
+chmod 750 %{data_dir}
+
 case "$1" in
   1)# This is an initial install.
 	# generate a self-signed certificate the user can replace later
