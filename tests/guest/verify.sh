@@ -159,6 +159,9 @@ if [ "${EXPECT_GUACAMOLE:-0}" = 1 ]; then . "$(dirname "$0")/verify-guacamole.sh
 # --- egroupware-mail: Dovecot and Postfix integrated into EGroupware (MAIL=1 of run-test.sh) ---
 if [ "${EXPECT_MAIL:-0}" = 1 ]; then . "$(dirname "$0")/verify-mail.sh"; fi
 
+# --- egroupware-mail2: Stalwart integrated into EGroupware (MAIL2=1 of run-test.sh) ---
+if [ "${EXPECT_MAIL2:-0}" = 1 ]; then . "$(dirname "$0")/verify-mail2.sh"; fi
+
 # --- SMB/CIFS access from the egroupware container (SMB=1 of run-test.sh) ---
 if [ "${EXPECT_SMB:-0}" = 1 ]; then . "$(dirname "$0")/verify-smb.sh"; fi
 

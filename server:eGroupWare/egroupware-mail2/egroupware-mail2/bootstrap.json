@@ -1,0 +1,7 @@
+[
+  ["x:Bootstrap/set", {"update": {"singleton": {
+    "defaultDomain": "@DOMAIN@",
+    "defaultHostname": "@HOSTNAME@",
+    "blobStore": {"@type": "FileSystem", "path": "/var/blobs", "depth": 2},
+    "requestTlsCertificate": false}}}, "bootstrap"]
+]

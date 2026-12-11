@@ -1,0 +1,27 @@
+#! /bin/sh
+
+set -e
+
+# check if docker compose is available (Ubuntu 24.04 stalls on docker-compose!)
+COMPOSE="docker compose"
+docker help compose >/dev/null 2>&1 || COMPOSE="docker-compose"
+
+if [ "$1" = remove ]; then
+	cd /etc/egroupware-mail2
+	$COMPOSE stop || true
+	$COMPOSE rm -f || true
+	# remove our proxy from the webserver
+	if [ -L /etc/nginx/app.d/egroupware-mail2.conf ]; then
+		rm -f /etc/nginx/app.d/egroupware-mail2.conf
+		nginx -s reload || true
+	fi
+fi
+
+
+if [ "$1" = purge ]; then
+	rm -rf /var/lib/egroupware-mail2
+	rm -rf /etc/egroupware-mail2
+fi
+
+
+#DEBHELPER#

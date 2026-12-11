@@ -11,6 +11,7 @@ The package installs Docker itself, exactly as on a fresh server, so the test ma
     ROCKETCHAT=1 RC_OVERLAY=<package dir> ./run-test.sh rocky-10   # test files of an unreleased package version over the published package
     GUACAMOLE=1 ./run-test.sh rocky-10               # also egroupware-guacamole with OpenID login via EGroupware (Nginx, own CA like ROCKETCHAT=1)
     MAIL=1 ./run-test.sh ubuntu-24.04                # also egroupware-mail (Dovecot and Postfix), plain http, no own CA needed
+    MAIL2=1 ./run-test.sh ubuntu-26.04               # also egroupware-mail2 (Stalwart, instead of egroupware-mail), https with own CA, Nginx, MAIL2_PKG=<file.deb> for an unpublished package
     MAIL=1 MAIL_PKG=<file.rpm> ./run-test.sh rocky-10   # install this package file instead of the published one (noarch RPM, tests an unpublished spec)
     SMB=1 ./run-test.sh debian-13                    # also a Samba server: smb:// from the egroupware container, mounted into the VFS, server names via search domain
 
@@ -48,6 +49,7 @@ Source: [Installation using EGroupware docker RPM DEB package](https://github.co
 - Guacamole (`GUACAMOLE=1`): containers running, override file with the domain and a random DB password, app installed in EGroupware, OpenID client with the right redirect URI,
   DB user can see the `guacamole_*` tables, API through the webserver, and the whole OpenID login of `sysop` (Guacamole asks EGroupware, EGroupware issues an id_token without consent,
   Guacamole validates it with the keys fetched via https: `guest/guacamole.sh` puts the own CA into a Java truststore and resolves `egw.test` via `extra_hosts`).
+- Mail2 (`MAIL2=1`): Stalwart container running and bootstrapped (`config.json`, filesystem blob store in `/var/lib/egroupware-mail2/blobs`), files, modes and ownership (uid 2000), `.env`, nginx proxy `app.d/egroupware-mail2.conf`, JMAP session and login of the `stalwart@egroupware.local` service account via https, certificate on IMAPS, "EGroupware Mail" account (`Imap\Stalwart`) with its credentials in the DB, a user created via JMAP receives a mail (SMTP) and reads it via IMAPS and JMAP.
 - Mail (`MAIL=1`): containers running, certificate, DB user `mail` with a random password in all configs, `dovecot` master user and the "EGroupware Mail" account created, the three postfix
   mysql maps answer (no TLS or DB errors in the postfix log), IMAPS login of `sysop` with the EGroupware password, and a mail sent to port 25 arrives in `sysop`'s INBOX.
   The package and the Dovecot image are amd64 only: on arm64 the amd64 deb is forced onto the machine (only the first part of the checks), and Dovecot dies under Rosetta
@@ -60,13 +62,13 @@ Source: [Installation using EGroupware docker RPM DEB package](https://github.co
 - every test machine has its own docker+containerd volumes with all images (several GB), `run-test.sh` aborts if less than `MIN_FREE_GB` (20) are free on the host disk.
 
 ## CI: `.github/workflows/package-tests.yml`
-Runs natively on amd64 on every push to `egroupware-docker-26`, `egroupware-collabora-key`, `egroupware-rocketchat`, `egroupware-guacamole` or `egroupware-mail` of `server:eGroupWare` (not for `.osc` changes only), and manually.
+Runs natively on amd64 on every push to `egroupware-docker-26`, `egroupware-collabora-key`, `egroupware-rocketchat`, `egroupware-guacamole`, `egroupware-mail` or `egroupware-mail2` of `server:eGroupWare` (not for `.osc` changes only), and manually.
 - `plan.sh` selects the distros: the 2 latest Debian and Ubuntu releases and only the latest Rocky and openSUSE Leap, manual runs can select any (or all), and which packages the commit changed.
   Commits to `egroupware-docker-26` or `egroupware-collabora-key` run the install tests with Nginx and with Apache, commits to `egroupware-rocketchat` or `egroupware-guacamole` run
   their tests (`ROCKETCHAT=1` / `GUACAMOLE=1`, Nginx only, not on openSUSE: its package installs Apache by default and `guest/tls.sh` needs Nginx), commits to `egroupware-mail` the mail tests
-  (`MAIL=1`, Debian and Ubuntu only until the RPM is published and its OBS repos are enabled).
-  A manual run chooses with `test`: `install`, `rocketchat`, `guacamole`, `mail` or `all`, and tests what is currently published.
-  Every job of the matrix has a `kind` (base, rocketchat, guacamole, mail), a distro and a web server; a kind without matching distro gives no job.
+  (`MAIL=1`, Debian and Ubuntu only until the RPM is published and its OBS repos are enabled), commits to `egroupware-mail2` the Stalwart tests (`MAIL2=1`, Debian and Ubuntu only).
+  A manual run chooses with `test`: `install`, `rocketchat`, `guacamole`, `mail`, `mail2` or `all`, and tests what is currently published.
+  Every job of the matrix has a `kind` (base, rocketchat, guacamole, mail, mail2), a distro and a web server; a kind without matching distro gives no job.
 - `wait-for-obs.py` waits until OBS has built exactly the source revision of the commit (`srcmd5` from `.osc/_files`) and published it in all needed repos of the package (`--pkg PACKAGE=SRCMD5:REPO,REPO` restricts them, eg. mail only waits for the Debian and Ubuntu repos; plus a few minutes for the mirrors), then the install jobs run (each distro with Nginx and with Apache).
 - **Commit to git only after `osc commit`**, otherwise `.osc/_files` has the old source revision and the tests run on the old packages.
 

@@ -1,0 +1,10 @@
+[
+  ["x:Certificate/set", {"create": {"cert": {
+    "certificate": {"@type": "File", "filePath": "/etc/certs/certificate.pem"},
+    "privateKey": {"@type": "File", "filePath": "/etc/certs/certificate.key"}}}}, "cert"],
+  ["x:SystemSettings/set", {"update": {"singleton": {"defaultCertificateId": "#cert"}}}, "settings"],
+  ["x:Account/set", {"create": {"service": {
+    "@type": "User", "name": "@SERVICE_NAME@", "domainId": "@DOMAIN_ID@", "description": "EGroupware service account",
+    "roles": {"@type": "Admin"},
+    "credentials": {"0": {"@type": "Password", "secret": "@SERVICE_PASSWORD@"}}}}}, "service"]
+]

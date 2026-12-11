@@ -1,0 +1,9 @@
+egroupware-mail2 (1.1.20261208) hardy; urgency=low
+
+  * new package: Stalwart (v1) instead of Dovecot and Postfix as EGroupware mail-server, conflicts with egroupware-mail
+  * Stalwart does not use the EGroupware database, accounts, aliases and groups are synced into it by EGroupware via JMAP
+  * bootstrap via JMAP: initial domain egroupware.local, filesystem blob-store in /var/lib/egroupware-mail2/blobs, certificate and
+    service account for EGroupware (credentials in /etc/egroupware-mail2/.env)
+  * JMAP and WebUI are proxied by the webserver (/etc/nginx/app.d/egroupware-mail2.conf), inheriting domain and TLS of EGroupware
+
+ -- Ralf Becker <rb@egroupware.org>  Tue, 08 Dec 2026 12:00 -0000

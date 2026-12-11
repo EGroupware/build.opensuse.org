@@ -1,0 +1,40 @@
+#########################################################################################
+###
+### docker-compose.override.yml file for egroupware-mail2 package
+###
+### Place all your modifications in this file, instead of /etc/egroupware-mail2/docker-compose.yml.
+###
+### If you want to make some modification / uncomment eg. some volumes, you also have to:
+### - uncomment the service eg. "mail:", if not already uncommented
+### - uncomment the "volumes:" section of the service
+###
+### services:
+###   mail:
+###      volumes:
+###      - /path/to/certificate.pem:/etc/certs/certificate.pem
+###
+### Please note: indention with space (NOT tabs!) matter in .yml files!
+###
+##########################################################################################
+
+# some distros (eg. Ubuntu 20.04) remove the dash from egroupware-docker_default (uncomment all 3 networks sections!)
+#networks:
+#  egroupware-docker_default:
+#    external: false
+#  egroupwaredocker_default:
+#    external: true
+#services:
+#  mail:
+#    networks:
+#      - egroupwaredocker_default
+#
+# to use a recognized (not self-signed) certificate, add it here, eg. the one created by LetsEncrypt's Certbot for the webserver
+# (replace your domain!), the certificate is read by Stalwart (restart the container after renewal):
+#services:
+#  mail:
+#    volumes:
+#      - /etc/letsencrypt:/etc/letsencrypt
+#      - /etc/letsencrypt/live/egw.example.org/privkey.pem:/etc/certs/certificate.key:ro
+#      - /etc/letsencrypt/live/egw.example.org/fullchain.pem:/etc/certs/certificate.pem:ro
+# run the following command once to make sure the mail-service gets restarted on certificate renewal:
+# certbot renew --force-renew --post-hook 'bash -c "cd /etc/egroupware-mail2; docker compose restart"'

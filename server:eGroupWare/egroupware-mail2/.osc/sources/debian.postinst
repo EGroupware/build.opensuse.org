@@ -1,0 +1,44 @@
+#! /bin/sh
+
+#export DEBCONF_DEBUG=developer
+set -e
+# das hier muss ganz oben stehen (man debconf-devel)
+. /usr/share/debconf/confmodule
+db_version 2.0
+
+if [ "$1" = configure -o "$1" = upgrade ]
+then
+	# check if docker compose is available (Ubuntu 24.04 stalls on docker-compose!)
+	COMPOSE="docker compose"
+	docker help compose >/dev/null 2>&1 || COMPOSE="docker-compose"
+
+	cd /etc/egroupware-mail2
+
+	# If upgrading, $2 contains the release currently installed, otherwise it's empty
+	# (a missing .env means the setup never completed, eg. via "HTTP_HOST=<domain> dpkg-reconfigure egroupware-mail2")
+	if [ -z "$2" -o ! -f /etc/egroupware-mail2/.env ]
+	then
+		# new install: certificate, .env, bootstrap of Stalwart and integration into EGroupware (does NOT fail the package installation)
+		/usr/share/egroupware-mail2/setup.sh || true
+	else
+		# update: (re-)start our container (do NOT fail package installation on error, as this leaves package in a wired state!)
+		$COMPOSE pull && \
+		echo "y" | $COMPOSE up -d || true
+	fi
+
+	# Set up web server and reload it.
+	if [ -d /etc/nginx -a -x /usr/sbin/nginx ]
+	then
+		# initial install: include our proxy in the EGroupware server block
+		if [ -z "$2" ]
+		then
+			[ -d /etc/nginx/app.d ] || mkdir /etc/nginx/app.d
+			ln -fs ../../egroupware-mail2/nginx.conf /etc/nginx/app.d/egroupware-mail2.conf
+		fi
+		nginx -s reload || true
+	fi
+fi
+
+#DEBHELPER#
+
+db_stop
