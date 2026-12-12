@@ -26,3 +26,15 @@ EGroupware syncs its accounts, aliases and groups into Stalwart, Stalwart does n
 * A further domain has to exist in Stalwart first (web UI or `x:Domain/set` via JMAP), before addresses in it can be used.
 * Only synced addresses are accepted by Stalwart: mail to an address unknown to EGroupware is rejected with 550,
   mail to a synced alias is delivered (inbound and outbound mail with an alias was tested).
+
+## Certificate
+Stalwart uses the certificate of the webserver for IMAPS, POP3S, SMTPS and Sieve, so mail clients trust it:
+`setup.sh` looks for a certificate valid for `HTTP_HOST` in `/etc/letsencrypt/live/<HTTP_HOST>/` and then in the `ssl_certificate` lines of the active
+Nginx configuration (`nginx -T`) and copies it (and its key) to `/etc/egroupware-mail2/certificate.pem` and `certificate.key`.
+If it is a Let's Encrypt certificate, a deploy hook `/etc/letsencrypt/renewal-hooks/deploy/egroupware-mail2` is installed, which copies the renewed
+certificate and restarts Stalwart (Stalwart only reads the certificate on start). The hook is removed when the package is removed.
+
+If no usable certificate is found (obtain it first, eg. with certbot, then run `HTTP_HOST=<domain> dpkg-reconfigure egroupware-mail2`, or for RPM
+`rpm --reinstall`) a self-signed one is generated and the EGroupware mail account does not verify it. A certificate, which is not self-signed, is never replaced by `setup.sh`.
+For a certificate not from Let's Encrypt copy the renewed files to `/etc/egroupware-mail2/certificate.pem` / `.key` (key `root:2000`, mode 640)
+and run `cd /etc/egroupware-mail2; docker compose restart`.

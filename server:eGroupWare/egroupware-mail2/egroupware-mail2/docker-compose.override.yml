@@ -33,11 +33,5 @@ services:
     # see the networks section above
 #    networks:
 #      - egroupwaredocker_default
-    # to use a recognized (not self-signed) certificate, add it here, eg. the one created by LetsEncrypt's Certbot for the webserver
-    # (replace your domain!), the certificate is read by Stalwart (restart the container after renewal):
-#    volumes:
-#      - /etc/letsencrypt:/etc/letsencrypt
-#      - /etc/letsencrypt/live/egw.example.org/privkey.pem:/etc/certs/certificate.key:ro
-#      - /etc/letsencrypt/live/egw.example.org/fullchain.pem:/etc/certs/certificate.pem:ro
-# run the following command once to make sure the mail-service gets restarted on certificate renewal:
-# certbot renew --force-renew --post-hook 'bash -c "cd /etc/egroupware-mail2; docker compose restart"'
+    # the certificate of the webserver (eg. Let's Encrypt) is copied to /etc/egroupware-mail2/certificate.pem and .key by setup.sh, see README.md
+    # to use an other certificate, replace these two files (key: root:2000, mode 640) and restart the container: docker compose restart

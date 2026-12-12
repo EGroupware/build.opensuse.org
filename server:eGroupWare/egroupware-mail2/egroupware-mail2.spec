@@ -1,5 +1,5 @@
 Name: egroupware-mail2
-Version: 1.1.20261212
+Version: 1.1.20261213
 Release:
 Summary: EGroupware Mail: Stalwart in a container, integrated into EGroupware
 Group: Web/Database
@@ -8,7 +8,7 @@ URL: https://github.com/EGroupware/egroupware/wiki/EGroupwareMail
 Vendor: EGroupware GmbH, https://www.egroupware.org/
 Packager: Ralf Becker <rb@egroupware.org>
 
-# create with: COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf egroupware-mail2-1.1.20261212.tar.gz egroupware-mail2
+# create with: COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf egroupware-mail2-1.1.20261213.tar.gz egroupware-mail2
 Source: %{name}-%{version}.tar.gz
 
 # some defines in case we want to build it for an other distro
@@ -115,6 +115,8 @@ case "$1" in
 		rm -f /etc/nginx/app.d/egroupware-mail2.conf
 		nginx -s reload || true
 	fi
+	# remove our certbot deploy hook
+	rm -f /etc/letsencrypt/renewal-hooks/deploy/egroupware-mail2
 	;;
 
   1)# This is an upgrade.

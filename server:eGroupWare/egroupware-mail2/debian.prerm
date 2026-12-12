@@ -15,6 +15,8 @@ if [ "$1" = remove ]; then
 		rm -f /etc/nginx/app.d/egroupware-mail2.conf
 		nginx -s reload || true
 	fi
+	# remove our certbot deploy hook
+	rm -f /etc/letsencrypt/renewal-hooks/deploy/egroupware-mail2
 fi
 
 

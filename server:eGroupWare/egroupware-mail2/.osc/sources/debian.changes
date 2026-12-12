@@ -1,3 +1,12 @@
+egroupware-mail2 (1.1.20261213) hardy; urgency=low
+
+  * certificate: use the certificate of the webserver for HTTP_HOST (Let's Encrypt in /etc/letsencrypt/live/<HTTP_HOST> or the ssl_certificate of the
+    active Nginx configuration), falling back to a self-signed one, if none is found; for Let's Encrypt a certbot deploy hook copies the renewed
+    certificate and restarts Stalwart (removed with the package); the EGroupware mail account only verifies the certificate, if it is not self-signed
+  * Debian 12 is no longer built: its Docker 20.10 cannot unpack the Stalwart image
+
+ -- Ralf Becker <rb@egroupware.org>  Sat, 12 Dec 2026 15:00 -0000
+
 egroupware-mail2 (1.1.20261212) hardy; urgency=low
 
   * new package: Stalwart (v1) instead of Dovecot and Postfix as EGroupware mail-server, conflicts with egroupware-mail

@@ -16,7 +16,7 @@ check "mail2: no egroupware-mail (Dovecot/Postfix) container" sh -c "! docker in
 
 # configuration written by the package
 check "mail2: docker-compose.override.yml created"            test -f $MDIR/docker-compose.override.yml
-check "mail2: self-signed certificate and key generated"       sh -c "test -s $MDIR/certificate.pem && test -s $MDIR/certificate.key"
+check "mail2: certificate and key present"       sh -c "test -s $MDIR/certificate.pem && test -s $MDIR/certificate.key"
 check "mail2: certificate key readable by root and the group of the container (mode 640, 2000)" sh -c "[ \"\$(stat -c %a:%g $MDIR/certificate.key)\" = 640:2000 ]"
 check "mail2: .env only readable by root (mode 600)"           test "$(stat -c %a $MDIR/.env)" = 600
 check "mail2: random password of the service account generated (32 hex chars), no bootstrap admin left in .env" sh -c "! grep -q '^STALWART_ADMIN_' $MDIR/.env && echo '$(envval STALWART_SERVICE_PASSWORD)' | grep -qE '^[0-9a-f]{32}\$'"
@@ -40,9 +40,14 @@ echo "$res" | grep -q '"name":"egroupware.local"' && ok "mail2: initial domain e
 echo "$res" | grep -q '"@type":"FileSystem"' && echo "$res" | grep -q '"path":"/var/blobs"' && ok "mail2: blob store is the filesystem /var/blobs" || bad "mail2: blob store is not the filesystem: ${res:0:300}"
 echo "$res" | grep -q '"emailAddress":"stalwart@egroupware.local"' && ok "mail2: service account stalwart@egroupware.local exists" || bad "mail2: service account missing"
 cn=$(echo | openssl s_client -connect 127.0.0.1:993 2>/dev/null | openssl x509 -noout -subject 2>/dev/null)
-case "$cn" in *"CN = $HOST"*|*"CN=$HOST"*) ok "mail2: IMAPS (993) serves the certificate of the package (CN=$HOST)" ;; *) bad "mail2: IMAPS serves another certificate: $cn" ;; esac
+case "$cn" in *"CN = $HOST"*|*"CN=$HOST"*) ok "mail2: IMAPS (993) serves a certificate for CN=$HOST" ;; *) bad "mail2: IMAPS serves another certificate: $cn" ;; esac
+# tls.sh configured a certificate of an own CA in Nginx, setup.sh found it there (nginx -T) and uses it instead of generating a self-signed one
+check "mail2: certificate of the webserver (Nginx) used by Stalwart, not a self-signed one" sh -c "cmp -s $MDIR/certificate.pem /etc/egroupware-test-tls/cert.pem && cmp -s $MDIR/certificate.key /etc/egroupware-test-tls/key.pem"
+check "mail2: IMAPS (993) certificate is verified by the CA of the webserver" sh -c "echo | openssl s_client -connect 127.0.0.1:993 -verify_hostname $HOST -CAfile /etc/egroupware-test-tls/ca.pem 2>&1 | grep -q 'Verify return code: 0'"
+check "mail2: no certbot deploy hook for a certificate not from Let's Encrypt" sh -c "! test -e /etc/letsencrypt/renewal-hooks/deploy/egroupware-mail2"
 
 # EGroupware side: mail account 1 of type Stalwart/JMAP with the service account, no database access for Stalwart
+[ "$(dbroot "SELECT acc_imap_ssl FROM egw_ea_accounts WHERE acc_id=1")" = 6 ] && ok "mail2: mail account verifies the certificate (acc_imap_ssl 6, not self-signed)" || bad "mail2: acc_imap_ssl is not 6"
 [ "$(dbroot "SELECT acc_name FROM egw_ea_accounts WHERE acc_id=1")" = "EGroupware Mail" ] && ok "mail2: mail account 'EGroupware Mail' created" || bad "mail2: mail account 'EGroupware Mail' missing"
 # (mariadb batch output escapes the backslash of the class names)
 ACC=$(dbroot "SELECT CONCAT(acc_imap_type,'|',acc_smtp_type,'|',acc_imap_host,'|',acc_imap_port,'|',acc_domain) FROM egw_ea_accounts WHERE acc_id=1")
