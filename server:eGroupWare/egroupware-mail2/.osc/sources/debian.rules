@@ -33,6 +33,8 @@ install: build
 	install -m 644 docker-compose.override.yml $(DEST_DIR)$(ETC_DIR)/latest-docker-compose.override.yml
 	install -m 644 nginx.conf $(DEST_DIR)$(ETC_DIR)
 	install -m 644 jmap-setup.json $(DEST_DIR)$(ETC_DIR)
+	mkdir -p $(DEST_DIR)/usr/share/doc/egroupware-mail2
+	install -m 644 README.md $(DEST_DIR)/usr/share/doc/egroupware-mail2
 	install -m 755 setup.sh $(DEST_DIR)$(SHARE_DIR)
 	install -m 644 bootstrap.json $(DEST_DIR)$(SHARE_DIR)
 	# data, blob store and configuration of Stalwart: owned by the uid:gid 2000 of the image (numeric, as the user does not exist on the host)

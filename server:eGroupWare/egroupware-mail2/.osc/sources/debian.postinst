@@ -15,8 +15,8 @@ then
 	cd /etc/egroupware-mail2
 
 	# If upgrading, $2 contains the release currently installed, otherwise it's empty
-	# (a missing .env means the setup never completed, eg. via "HTTP_HOST=<domain> dpkg-reconfigure egroupware-mail2")
-	if [ -z "$2" -o ! -f /etc/egroupware-mail2/.env ]
+	# (a missing .env or config.json of Stalwart means the setup never completed, eg. via "HTTP_HOST=<domain> dpkg-reconfigure egroupware-mail2")
+	if [ -z "$2" -o ! -f /etc/egroupware-mail2/.env -o ! -f /var/lib/egroupware-mail2/etc/config.json ]
 	then
 		# new install: certificate, .env, bootstrap of Stalwart and integration into EGroupware (does NOT fail the package installation)
 		/usr/share/egroupware-mail2/setup.sh || true

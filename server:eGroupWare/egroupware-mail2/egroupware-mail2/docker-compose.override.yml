@@ -17,21 +17,24 @@
 ###
 ##########################################################################################
 
-# some distros (eg. Ubuntu 20.04) remove the dash from egroupware-docker_default (uncomment all 3 networks sections!)
+# some distros (eg. Ubuntu 20.04) remove the dash from egroupware-docker_default (uncomment the networks section below AND the networks of the mail service!)
 #networks:
 #  egroupware-docker_default:
 #    external: false
 #  egroupwaredocker_default:
 #    external: true
-#services:
-#  mail:
+
+services:
+  mail:
+    # Stalwart creates its default roles on the first start only, this adds the permissions new Stalwart releases add to them on every start
+    # (permissions listed in the disabledPermissions of a role are not added), https://stalw.art/docs/configuration/environment-variables/
+    environment:
+      - STALWART_UPDATE_ROLE_PERMISSIONS=true
+    # see the networks section above
 #    networks:
 #      - egroupwaredocker_default
-#
-# to use a recognized (not self-signed) certificate, add it here, eg. the one created by LetsEncrypt's Certbot for the webserver
-# (replace your domain!), the certificate is read by Stalwart (restart the container after renewal):
-#services:
-#  mail:
+    # to use a recognized (not self-signed) certificate, add it here, eg. the one created by LetsEncrypt's Certbot for the webserver
+    # (replace your domain!), the certificate is read by Stalwart (restart the container after renewal):
 #    volumes:
 #      - /etc/letsencrypt:/etc/letsencrypt
 #      - /etc/letsencrypt/live/egw.example.org/privkey.pem:/etc/certs/certificate.key:ro

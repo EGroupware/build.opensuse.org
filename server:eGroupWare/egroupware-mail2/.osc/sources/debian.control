@@ -15,3 +15,5 @@ Description: Containerized Stalwart mail-server for EGroupware
  installation. Accounts, mail addresses and groups are synced from EGroupware
  into Stalwart via JMAP, it does not use the EGroupware database.
  It conflicts with egroupware-mail, which uses Dovecot and Postfix.
+ Set HTTP_HOST (fully qualified domain of EGroupware) and MAIL_DOMAIN
+ (initial mail domain) before installing, see README.md.

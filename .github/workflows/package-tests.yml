@@ -7,7 +7,7 @@
 # Commits to egroupware-rocketchat run the Rocket.Chat tests: install with an own CA and test the OAuth integration with EGroupware.
 # Commits to egroupware-guacamole run the same for Guacamole (OpenID login via EGroupware), commits to egroupware-mail the mail tests
 # (Dovecot and Postfix integrated into EGroupware, Debian and Ubuntu only until the RPM is published), commits to egroupware-mail2 the same for Stalwart
-# (integrated via JMAP, Debian and Ubuntu only). Which jobs: tests/plan.sh.
+# (integrated via JMAP, Debian, Ubuntu and Rocky). Which jobs: tests/plan.sh.
 # Image-only releases (no commit here, over 90% of the releases) start a manual run at the end of egroupware/doc/docker/fpm/build.sh (gh workflow run),
 # a nightly run of everything on the default distros catches the rest (base images, MariaDB, Nginx, ... changing without any commit).
 name: Package install tests

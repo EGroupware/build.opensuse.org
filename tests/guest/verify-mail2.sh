@@ -5,7 +5,7 @@ HOST=${TLS_HOST:-egw.test}
 ROOTPW=$(sed -n 's/^EGW_DB_ROOT_PW=//p' /etc/egroupware-docker/.env)
 dbroot() { docker exec -i egroupware-db mariadb -uroot -p"$ROOTPW" egroupware -N -e "$1" 2>/dev/null; }
 envval() { sed -n "s/^$1=//p" $MDIR/.env; }
-ADMIN="$(envval STALWART_ADMIN_USER):$(envval STALWART_ADMIN_PASSWORD)"
+ADMIN="$(envval STALWART_SERVICE_USER):$(envval STALWART_SERVICE_PASSWORD)"
 SVC="$(envval STALWART_SERVICE_USER):$(envval STALWART_SERVICE_PASSWORD)"
 # JMAP management request through the webserver (own CA is trusted), $1 = user:password, $2 = methodCalls
 jm() { curl -sS -m 60 -u "$1" -H 'Content-Type: application/json' https://$HOST/jmap/ -d "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\",\"urn:ietf:params:jmap:mail\"],\"methodCalls\":$2}"; }
@@ -19,7 +19,7 @@ check "mail2: docker-compose.override.yml created"            test -f $MDIR/dock
 check "mail2: self-signed certificate and key generated"       sh -c "test -s $MDIR/certificate.pem && test -s $MDIR/certificate.key"
 check "mail2: certificate key readable by root and the group of the container (mode 640, 2000)" sh -c "[ \"\$(stat -c %a:%g $MDIR/certificate.key)\" = 640:2000 ]"
 check "mail2: .env only readable by root (mode 600)"           test "$(stat -c %a $MDIR/.env)" = 600
-check "mail2: random passwords generated (admin set by the bootstrap, service account 32 hex chars)" sh -c "[ -n '$(envval STALWART_ADMIN_PASSWORD)' ] && echo '$(envval STALWART_SERVICE_PASSWORD)' | grep -qE '^[0-9a-f]{32}\$'"
+check "mail2: random password of the service account generated (32 hex chars), no bootstrap admin left in .env" sh -c "! grep -q '^STALWART_ADMIN_' $MDIR/.env && echo '$(envval STALWART_SERVICE_PASSWORD)' | grep -qE '^[0-9a-f]{32}\$'"
 check "mail2: STALWART_RECOVERY_ADMIN and public URL https://$HOST in .env" sh -c "grep -q '^STALWART_RECOVERY_ADMIN=admin:[0-9a-f]\{32\}\$' $MDIR/.env && grep -q '^STALWART_PUBLIC_URL=https://$HOST\$' $MDIR/.env"
 check "mail2: data, blob store and config owned by uid:gid 2000" sh -c "[ \"\$(stat -c %u:%g $MDATA $MDATA/data $MDATA/blobs $MDATA/etc | sort -u)\" = 2000:2000 ]"
 check "mail2: bootstrap finished (config.json written)"        test -s $MDATA/etc/config.json

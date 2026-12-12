@@ -66,7 +66,7 @@ Runs natively on amd64 on every push to `egroupware-docker-26`, `egroupware-coll
 - `plan.sh` selects the distros: the 2 latest Debian and Ubuntu releases and only the latest Rocky and openSUSE Leap, manual runs can select any (or all), and which packages the commit changed.
   Commits to `egroupware-docker-26` or `egroupware-collabora-key` run the install tests with Nginx and with Apache, commits to `egroupware-rocketchat` or `egroupware-guacamole` run
   their tests (`ROCKETCHAT=1` / `GUACAMOLE=1`, Nginx only, not on openSUSE: its package installs Apache by default and `guest/tls.sh` needs Nginx), commits to `egroupware-mail` the mail tests
-  (`MAIL=1`, Debian and Ubuntu only until the RPM is published and its OBS repos are enabled), commits to `egroupware-mail2` the Stalwart tests (`MAIL2=1`, Debian and Ubuntu only).
+  (`MAIL=1`, Debian and Ubuntu only until the RPM is published and its OBS repos are enabled), commits to `egroupware-mail2` the Stalwart tests (`MAIL2=1`, Debian, Ubuntu and Rocky, no SUSE package yet).
   A manual run chooses with `test`: `install`, `rocketchat`, `guacamole`, `mail`, `mail2` or `all`, and tests what is currently published.
   Every job of the matrix has a `kind` (base, rocketchat, guacamole, mail, mail2), a distro and a web server; a kind without matching distro gives no job.
 - `wait-for-obs.py` waits until OBS has built exactly the source revision of the commit (`srcmd5` from `.osc/_files`) and published it in all needed repos of the package (`--pkg PACKAGE=SRCMD5:REPO,REPO` restricts them, eg. mail only waits for the Debian and Ubuntu repos; plus a few minutes for the mirrors), then the install jobs run (each distro with Nginx and with Apache).

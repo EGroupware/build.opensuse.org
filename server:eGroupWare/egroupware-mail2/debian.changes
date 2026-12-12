@@ -1,9 +1,17 @@
-egroupware-mail2 (1.1.20261208) hardy; urgency=low
+egroupware-mail2 (1.1.20261212) hardy; urgency=low
 
   * new package: Stalwart (v1) instead of Dovecot and Postfix as EGroupware mail-server, conflicts with egroupware-mail
   * Stalwart does not use the EGroupware database, accounts, aliases and groups are synced into it by EGroupware via JMAP
   * bootstrap via JMAP: initial domain egroupware.local, filesystem blob-store in /var/lib/egroupware-mail2/blobs, certificate and
     service account for EGroupware (credentials in /etc/egroupware-mail2/.env)
+  * setup: stop with a clear message, if HTTP_HOST is not a fully qualified domain name; repeat the setup (also via dpkg-reconfigure),
+    if the Stalwart bootstrap never completed, and do not reuse .env / certificate of a different host name
+  * only create the service account (stalwart@<domain>, an administrator, also used for the WebUI login): the bootstrap admin is removed after
+    the service account was created, as one administrator is enough
+  * setup prints a summary (web UI, login, HTTP_HOST, MAIL_DOMAIN), README.md documents installation and account/alias handling
+  * Stalwart WebUI moved from /admin and /account to /stalwart (conflict with Rocket.Chat)
+  * proxy also Stalwart's /branding, /ui-<hash>.css|js (OAuth login page) and mail client autoconfig / autodiscover paths
+  * RPM for Rocky Linux 9 and 10 (same setup.sh), STALWART_UPDATE_ROLE_PERMISSIONS=true in docker-compose.override.yml to add the permissions of new Stalwart versions to its default roles
   * JMAP and WebUI are proxied by the webserver (/etc/nginx/app.d/egroupware-mail2.conf), inheriting domain and TLS of EGroupware
 
- -- Ralf Becker <rb@egroupware.org>  Tue, 08 Dec 2026 12:00 -0000
+ -- Ralf Becker <rb@egroupware.org>  Sat, 12 Dec 2026 12:00 -0000
