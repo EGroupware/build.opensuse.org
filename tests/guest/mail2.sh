@@ -7,6 +7,8 @@ set -euxo pipefail
 H=${TLS_HOST:-egw.test}
 export COMPOSE_PROGRESS=plain
 cd "$(dirname "$0")"
+# the default URL of Stalwart's web UI, set explicitly to test STALWART_WEBUI_URL of the setup (an internal URL is used the same way offline)
+WEBUI_URL=https://github.com/stalwartlabs/webui/releases/download/v2/webui.zip
 
 # 1. TLS with an own CA for $H
 TLS_HOST=$H ./tls.sh
@@ -18,9 +20,9 @@ else INSTALL="zypper -n install"; fi
 # curl of RHEL distros does not speak imaps and smtp, which the checks use
 [ "$INSTALL" != "dnf -y install" ] || dnf -y install --allowerasing curl libcurl-full
 if ls /opt/mail2-pkg/* >/dev/null 2>&1; then
-	HTTP_HOST=$H $INSTALL /opt/mail2-pkg/*
+	HTTP_HOST=$H STALWART_WEBUI_URL=$WEBUI_URL $INSTALL /opt/mail2-pkg/*
 else
-	HTTP_HOST=$H $INSTALL egroupware-mail2
+	HTTP_HOST=$H STALWART_WEBUI_URL=$WEBUI_URL $INSTALL egroupware-mail2
 fi
 
 # 3. the postinst starts Stalwart, bootstraps it and creates the EGroupware mail account, wait for Stalwart behind the webserver

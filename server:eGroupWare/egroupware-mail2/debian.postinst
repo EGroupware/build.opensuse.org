@@ -22,7 +22,8 @@ then
 		/usr/share/egroupware-mail2/setup.sh || true
 	else
 		# update: (re-)start our container (do NOT fail package installation on error, as this leaves package in a wired state!)
-		$COMPOSE pull && \
+		# a failed pull (eg. offline) must not prevent starting with the local image
+		$COMPOSE pull || true
 		echo "y" | $COMPOSE up -d || true
 	fi
 

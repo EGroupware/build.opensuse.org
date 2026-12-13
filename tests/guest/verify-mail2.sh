@@ -39,6 +39,9 @@ res=$(jm "$ADMIN" '[["x:Domain/get",{"ids":null},"d"],["x:BlobStore/get",{"ids":
 echo "$res" | grep -q '"name":"egroupware.local"' && ok "mail2: initial domain egroupware.local exists" || bad "mail2: domain egroupware.local missing: ${res:0:300}"
 echo "$res" | grep -q '"@type":"FileSystem"' && echo "$res" | grep -q '"path":"/var/blobs"' && ok "mail2: blob store is the filesystem /var/blobs" || bad "mail2: blob store is not the filesystem: ${res:0:300}"
 echo "$res" | grep -q '"emailAddress":"stalwart@egroupware.local"' && ok "mail2: service account stalwart@egroupware.local exists" || bad "mail2: service account missing"
+# STALWART_WEBUI_URL of mail2.sh and the default update interval (never) were applied
+res=$(jm "$ADMIN" '[["x:Application/get",{"ids":null},"a"]]')
+echo "$res" | grep -q '"resourceUrl":"https://github.com/stalwartlabs/webui/releases/download/v2/webui.zip"' && echo "$res" | grep -q '"autoUpdateInterval":3153600000000' && ok "mail2: STALWART_WEBUI_URL applied (resourceUrl, autoUpdateInterval 3153600000000)" || bad "mail2: STALWART_WEBUI_URL not applied: ${res:0:300}"
 cn=$(echo | openssl s_client -connect 127.0.0.1:993 2>/dev/null | openssl x509 -noout -subject 2>/dev/null)
 case "$cn" in *"CN = $HOST"*|*"CN=$HOST"*) ok "mail2: IMAPS (993) serves a certificate for CN=$HOST" ;; *) bad "mail2: IMAPS serves another certificate: $cn" ;; esac
 # tls.sh configured a certificate of an own CA in Nginx, setup.sh found it there (nginx -T) and uses it instead of generating a self-signed one

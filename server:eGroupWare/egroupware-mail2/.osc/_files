@@ -1,13 +1,13 @@
-<directory name="egroupware-mail2" rev="4" vrev="1" srcmd5="bb1194ce45ea0a868a87500b4e9babeb">
-  <entry name="debian.changes" md5="c48e2000d324240bfe1fa7199715913d" size="2333" mtime="1797068207" />
+<directory name="egroupware-mail2" rev="5" vrev="1" srcmd5="4660b2331941b9dedfd7a5490152323d">
+  <entry name="debian.changes" md5="2c9de7592171f3877b3e0c1d325edc0b" size="2866" mtime="1797182507" />
   <entry name="debian.compat" md5="31d30eea8d0968d6458e0ad0027c9f80" size="3" mtime="1796730208" />
   <entry name="debian.control" md5="538cfe8d8ae9ca221fdbb2fbb1f58f39" size="929" mtime="1797061217" />
-  <entry name="debian.postinst" md5="a8429cbd634ca3db50a6e0203285dbc4" size="1477" mtime="1797061217" />
+  <entry name="debian.postinst" md5="ddd34c2fc919adaf8a17727b90a0b72f" size="1559" mtime="1797182507" />
   <entry name="debian.prerm" md5="7dec971e0277127ba92e9626103cb792" size="670" mtime="1797068207" />
   <entry name="debian.rules" md5="6eea333b9833c1905b3e05313a0e1bd4" size="2105" mtime="1797061218" />
   <entry name="debian.tar.gz" md5="2c4328f6e6a68e37f0f77b95b2d8752c" size="120" mtime="1796730210" />
-  <entry name="egroupware-mail2-1.1.20261213.tar.gz" md5="ccf453f0b72b96985c43c2005f3ca3ff" size="9077" mtime="1797068207" />
-  <entry name="egroupware-mail2.dsc" md5="aeb9c6c0701f2ae587aaded6f866c3fa" size="346" mtime="1797068207" />
-  <entry name="egroupware-mail2.spec" md5="3a8fdbd4c8b65cd455272a8e04dc7908" size="5248" mtime="1797068207" />
+  <entry name="egroupware-mail2-1.1.20261214.tar.gz" md5="056e545a53a3b63e75fa03ef333054df" size="9702" mtime="1797182507" />
+  <entry name="egroupware-mail2.dsc" md5="64ea3b4e25c0912a95f7c88e61b678d1" size="346" mtime="1797182507" />
+  <entry name="egroupware-mail2.spec" md5="1a83da94ffb29eaf8502fdd9adface04" size="5329" mtime="1797182507" />
 </directory>
 

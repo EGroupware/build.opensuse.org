@@ -1,3 +1,12 @@
+egroupware-mail2 (1.1.20261214) hardy; urgency=low
+
+  * a failed "docker compose pull" (eg. offline / air-gapped, image from a private registry) no longer prevents starting Stalwart with the local image,
+    in the setup as well as on package updates
+  * STALWART_WEBUI_URL (and STALWART_WEBUI_UPDATE_INTERVAL) in the environment of the setup set an other (internal) URL of the Stalwart web UI, which
+    Stalwart otherwise downloads from GitHub on its first start
+
+ -- Ralf Becker <rb@egroupware.org>  Sun, 13 Dec 2026 12:00 -0000
+
 egroupware-mail2 (1.1.20261213) hardy; urgency=low
 
   * certificate: use the certificate of the webserver for HTTP_HOST (Let's Encrypt in /etc/letsencrypt/live/<HTTP_HOST> or the ssl_certificate of the

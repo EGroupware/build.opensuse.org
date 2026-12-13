@@ -38,3 +38,12 @@ If no usable certificate is found (obtain it first, eg. with certbot, then run `
 `rpm --reinstall`) a self-signed one is generated and the EGroupware mail account does not verify it. A certificate, which is not self-signed, is never replaced by `setup.sh`.
 For a certificate not from Let's Encrypt copy the renewed files to `/etc/egroupware-mail2/certificate.pem` / `.key` (key `root:2000`, mode 640)
 and run `cd /etc/egroupware-mail2; docker compose restart`.
+
+## Offline / air-gapped installation
+* A failed `docker compose pull` is ignored, if the image is available locally: load it (`docker load`) or use an internal registry with
+  `image: <registry>/stalwartlabs/stalwart:v1-alpine` in the `mail:` service of `/etc/egroupware-mail2/docker-compose.override.yml`
+  and repeat the setup with `HTTP_HOST=... dpkg-reconfigure egroupware-mail2`.
+* Stalwart downloads its web UI from GitHub on the first start. Offline set `STALWART_WEBUI_URL=<internal url of webui.zip>` in the environment of the setup,
+  eg. `STALWART_WEBUI_URL=https://intranet.example.org/webui.zip HTTP_HOST=... dpkg-reconfigure egroupware-mail2`.
+  `STALWART_WEBUI_UPDATE_INTERVAL` (milliseconds, default 3153600000000 = never) sets how often it is updated.
+

@@ -1,5 +1,5 @@
 Name: egroupware-mail2
-Version: 1.1.20261213
+Version: 1.1.20261214
 Release:
 Summary: EGroupware Mail: Stalwart in a container, integrated into EGroupware
 Group: Web/Database
@@ -8,7 +8,7 @@ URL: https://github.com/EGroupware/egroupware/wiki/EGroupwareMail
 Vendor: EGroupware GmbH, https://www.egroupware.org/
 Packager: Ralf Becker <rb@egroupware.org>
 
-# create with: COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf egroupware-mail2-1.1.20261213.tar.gz egroupware-mail2
+# create with: COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf egroupware-mail2-1.1.20261214.tar.gz egroupware-mail2
 Source: %{name}-%{version}.tar.gz
 
 # some defines in case we want to build it for an other distro
@@ -84,7 +84,8 @@ then
 	%{share_dir}/setup.sh || true
 else
 	# update: (re-)start our container (do NOT fail package installation on error, as this leaves package in a wired state!)
-	$COMPOSE pull && \
+	# a failed pull (eg. offline) must not prevent starting with the local image
+	$COMPOSE pull || true
 	echo "y" | $COMPOSE up -d || true
 fi
 

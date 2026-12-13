@@ -3,6 +3,7 @@
 # Called by the postinst of the Debian package (and %post of the RPM), can be re-run via "dpkg-reconfigure egroupware-mail2" (also repeats a setup, which did not complete).
 #
 # Environment: HTTP_HOST=<domain of EGroupware>, defaults to the fully qualified hostname
+#              STALWART_WEBUI_URL=<url of an (internal) copy of the Stalwart webui.zip>, optional, STALWART_WEBUI_UPDATE_INTERVAL=<ms>, optional
 #              MAIL_DOMAIN=<initial mail domain>, defaults to egroupware.local
 # Stalwart documentation: https://stalw.art/docs/configuration/recovery-mode/
 ETC=/etc/egroupware-mail2
@@ -50,6 +51,31 @@ EOT
 EOT
 )
 	case "$res" in *notUpdated*|*'"type":"error"'*|*'"status":'*) echo "Setting the Stalwart web UI prefix failed: $res" >&2; return 1 ;; esac
+	return 0
+}
+
+# Stalwart downloads its web UI on the first start from GitHub, STALWART_WEBUI_URL (in the environment of the setup, eg. offline / air-gapped) uses
+# an other (internal) URL of the webui.zip instead, STALWART_WEBUI_UPDATE_INTERVAL (milliseconds, default 100 years: never) is how often it is updated
+# returns 0 if the URL was set, 1 if not (not requested or failed), needs a restart of Stalwart
+# $1 user:password of an admin
+set_webui_url() {
+	[ -n "$STALWART_WEBUI_URL" ] || return 1
+	case "$STALWART_WEBUI_URL$STALWART_WEBUI_UPDATE_INTERVAL" in
+		*'"'*|*'\'*) echo "Invalid STALWART_WEBUI_URL or STALWART_WEBUI_UPDATE_INTERVAL, NOT setting the web UI URL!" >&2; return 1 ;;
+	esac
+	interval=${STALWART_WEBUI_UPDATE_INTERVAL:-3153600000000}
+	case "$interval" in *[!0-9]*|'') echo "STALWART_WEBUI_UPDATE_INTERVAL must be a number of milliseconds, NOT setting the web UI URL!" >&2; return 1 ;; esac
+	app=$(jmap /dev/stdin "$1" -e "s/^//" <<EOT
+[["x:Application/get",{"ids":null},"a"]]
+EOT
+)
+	id=$(echo "$app" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
+	[ -n "$id" ] || { echo "Could not find the Stalwart web UI application: $app" >&2; return 1; }
+	res=$(jmap /dev/stdin "$1" -e "s/^//" <<EOT
+[["x:Application/set",{"update":{"$id":{"resourceUrl":"$STALWART_WEBUI_URL","autoUpdateInterval":$interval}}},"a"]]
+EOT
+)
+	case "$res" in *notUpdated*|*'"type":"error"'*|*'"status":'*) echo "Setting the Stalwart web UI URL failed: $res" >&2; return 1 ;; esac
 	return 0
 }
 
@@ -207,7 +233,10 @@ RECOVERY=${STALWART_RECOVERY_ADMIN#admin:}
 }
 
 # start Stalwart, it comes up in bootstrap mode, if there is no configuration
-$COMPOSE pull && echo "y" | $COMPOSE up -d || { echo "Could not start the Stalwart container!" >&2; exit 0; }
+# a failed pull (eg. offline / air-gapped, or the image comes from a private registry) is no problem, if the image is available locally,
+# "up -d" fails, if it is not
+$COMPOSE pull || echo "Pulling the Stalwart image failed, using the local one, if there is one." >&2
+echo "y" | $COMPOSE up -d || { echo "Could not start the Stalwart container!" >&2; exit 0; }
 wait_for_stalwart || exit 0
 
 if [ ! -f $DATA/etc/config.json ]
@@ -246,6 +275,7 @@ case "$res" in
 esac
 # web UI under /stalwart instead of /admin and /account (nginx.conf proxies it)
 set_url_prefix "$SERVICE" || true
+set_webui_url "$SERVICE" || true
 # remove the bootstrap admin, but only if the service account exists and works, and only in the run which created it
 if [ -n "$BOOTSTRAP_ADMIN" -a -z "$SETUP_FAILED" ]
 then
