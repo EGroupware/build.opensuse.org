@@ -35,3 +35,11 @@ services:
 #      - egroupwaredocker_default
     # the certificate of the webserver (eg. Let's Encrypt) is copied to /etc/egroupware-mail2/certificate.pem and .key by setup.sh, see README.md
     # to use an other certificate, replace these two files (key: root:2000, mode 640) and restart the container: docker compose restart
+    # Stalwart validates the certificate of every https server it talks to, eg. the one of EGroupware for its webhooks. If the certificate of
+    # EGroupware is issued by a private CA (not a public one like Let's Encrypt), that CA has to be installed on the host (update-ca-certificates
+    # resp. update-ca-trust), and the CA bundle of the host replaces the one of the container (uncomment "volumes:" and the line of your distro,
+    # do NOT uncomment it together with an other "volumes:" of this service, add the line to that one), then: docker compose up -d
+#    volumes:
+#      - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro
+    # on RHEL, Rocky Linux and compatible use instead:
+#      - /etc/pki/tls/certs/ca-bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro

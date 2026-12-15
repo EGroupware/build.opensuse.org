@@ -39,6 +39,16 @@ res=$(jm "$ADMIN" '[["x:Domain/get",{"ids":null},"d"],["x:BlobStore/get",{"ids":
 echo "$res" | grep -q '"name":"egroupware.local"' && ok "mail2: initial domain egroupware.local exists" || bad "mail2: domain egroupware.local missing: ${res:0:300}"
 echo "$res" | grep -q '"@type":"FileSystem"' && echo "$res" | grep -q '"path":"/var/blobs"' && ok "mail2: blob store is the filesystem /var/blobs" || bad "mail2: blob store is not the filesystem: ${res:0:300}"
 echo "$res" | grep -q '"emailAddress":"stalwart@egroupware.local"' && ok "mail2: service account stalwart@egroupware.local exists" || bad "mail2: service account missing"
+# Stalwart 1.3 blocks IPs after a few unknown URLs: the Docker network (source of the webserver proxy: its gateway) must be on the allow list
+gw=$(docker network inspect -f '{{range .IPAM.Config}}{{.Gateway}} {{end}}' $(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' egroupware-mail) | awk '{print $1}')
+res=$(jm "$ADMIN" '[["x:AllowedIp/get",{"ids":null},"a"]]')
+echo "$res" | grep -q '"reason":"egroupware-mail2: Docker network"' && ok "mail2: Docker network of the container allowed in Stalwart (gateway $gw)" || bad "mail2: no allowed IP for the Docker network: ${res:0:300}"
+for u in /wp-login.php /.env /x1 /x2 /x3 /x4 /x5 /x6 /x7 /x8 /x9; do curl -s -o /dev/null http://127.0.0.1:8081$u; done
+check "mail2: JMAP session still answers via the host after requests for unknown URLs (gateway not blocked)" sh -c "[ \$(curl -s -o /dev/null -w '%{http_code}' https://$HOST/jmap/session) = 200 ] && [ \$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/jmap/session) = 200 ]"
+# STALWART_OFFLINE=1 of mail2.sh: sender authentication, EHLO FQDN check and spam filter are disabled
+res=$(jm "$ADMIN" '[["x:SenderAuth/get",{"ids":["singleton"]},"a"],["x:MtaStageEhlo/get",{"ids":["singleton"]},"b"],["x:SpamSettings/get",{"ids":["singleton"]},"c"]]')
+n=$(echo "$res" | grep -o '"\(dkim\|spfEhlo\|spfFrom\|arc\|dmarc\|reverseIp\)Verify":{"match":{},"else":"disable"}' | wc -l)
+[ "$n" = 6 ] && echo "$res" | grep -q '"rejectNonFqdn":{"match":{},"else":"false"}' && echo "$res" | grep -q '"enable":false' && ok "mail2: STALWART_OFFLINE=1 applied (sender auth, EHLO FQDN check, spam filter disabled)" || bad "mail2: STALWART_OFFLINE settings not applied ($n of 6 sender auth): ${res:0:400}"
 # STALWART_WEBUI_URL of mail2.sh and the default update interval (never) were applied
 res=$(jm "$ADMIN" '[["x:Application/get",{"ids":null},"a"]]')
 echo "$res" | grep -q '"resourceUrl":"https://github.com/stalwartlabs/webui/releases/download/v2/webui.zip"' && echo "$res" | grep -q '"autoUpdateInterval":3153600000000' && ok "mail2: STALWART_WEBUI_URL applied (resourceUrl, autoUpdateInterval 3153600000000)" || bad "mail2: STALWART_WEBUI_URL not applied: ${res:0:300}"
@@ -81,3 +91,15 @@ until [ -n "$found" ] || [ $SECONDS -ge $deadline ]; do
 done
 [ -n "$found" ] && ok "mail2: mail $SUBJ is found via JMAP in the mailbox of sysop" || bad "mail2: mail $SUBJ not found via JMAP in the mailbox of sysop | stalwart: $(docker logs --tail 8 egroupware-mail 2>&1 | tr '\n' ' ' | cut -c1-600)"
 check "mail2: the mail is stored in the filesystem blob store $MDATA/blobs" sh -c "[ \$(find $MDATA/blobs -type f | wc -l) -gt 0 ]"
+
+# CA of a private CA: the block of the override template, uncommented, replaces the CA bundle of the container with the one of the host,
+# which includes the CA of tls.sh (Stalwart validates the certificates of https servers like EGroupware, eg. for its webhooks)
+if [ -f /etc/ssl/certs/ca-certificates.crt ]; then HOSTBUNDLE=/etc/ssl/certs/ca-certificates.crt; else HOSTBUNDLE=/etc/pki/tls/certs/ca-bundle.crt; fi
+CMP="docker compose"; docker help compose >/dev/null 2>&1 || CMP="docker-compose"
+cp $MDIR/docker-compose.override.yml /tmp/mail2-override.bak
+sed -i -e 's|^#    volumes:|    volumes:|' -e "s|^#      - $HOSTBUNDLE:|      - $HOSTBUNDLE:|" $MDIR/docker-compose.override.yml
+check "mail2: override template: CA bundle block of the host can be uncommented" sh -c "grep -q '^      - $HOSTBUNDLE:/etc/ssl/certs/ca-certificates.crt:ro' $MDIR/docker-compose.override.yml"
+(cd $MDIR && $CMP up -d >/dev/null 2>&1)
+for i in $(seq 30); do curl -sf -o /dev/null https://$HOST/jmap/session && break; sleep 2; done
+check "mail2: container uses the CA bundle of the host (private CA of the webserver trusted for outgoing https)" sh -c "docker exec egroupware-mail cat /etc/ssl/certs/ca-certificates.crt | cmp -s - $HOSTBUNDLE && docker exec egroupware-mail grep -c 'BEGIN CERTIFICATE' /etc/ssl/certs/ca-certificates.crt | grep -qE '^[0-9]+\$'"
+check "mail2: Stalwart works with the host CA bundle (JMAP session via the webserver)" sh -c "[ \$(curl -s -o /dev/null -w '%{http_code}' https://$HOST/jmap/session) = 200 ]"

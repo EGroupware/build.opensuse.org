@@ -4,6 +4,7 @@
 #
 # Environment: HTTP_HOST=<domain of EGroupware>, defaults to the fully qualified hostname
 #              STALWART_WEBUI_URL=<url of an (internal) copy of the Stalwart webui.zip>, optional, STALWART_WEBUI_UPDATE_INTERVAL=<ms>, optional
+#              STALWART_OFFLINE=1, optional: no DNS checks, spam filter and sender authentication for a Stalwart without internet
 #              MAIL_DOMAIN=<initial mail domain>, defaults to egroupware.local
 # Stalwart documentation: https://stalw.art/docs/configuration/recovery-mode/
 ETC=/etc/egroupware-mail2
@@ -76,6 +77,55 @@ EOT
 EOT
 )
 	case "$res" in *notUpdated*|*'"type":"error"'*|*'"status":'*) echo "Setting the Stalwart web UI URL failed: $res" >&2; return 1 ;; esac
+	return 0
+}
+
+# For a Stalwart serving only its own domain without internet (STALWART_OFFLINE=1 in the environment of the setup, eg. air-gapped): its checks that need
+# DNS or the internet only cost time (every SMTP session waited 58s for DNS timeouts) and are pointless there: sender authentication (DKIM, SPF, DMARC,
+# ARC, reverse DNS of the client), the EHLO host name check and the spam filter (which also downloads its rules from GitHub), needs a restart of Stalwart
+# $1 user:password of an admin, returns 0 if the settings were applied
+offline_settings() {
+	[ -n "$STALWART_OFFLINE" ] && [ "$STALWART_OFFLINE" != 0 ] || return 1
+	d='{"match":{},"else":"disable"}'
+	res=$(jmap /dev/stdin "$1" -e "s/^//" <<EOT
+[["x:SenderAuth/set",{"update":{"singleton":{"dkimVerify":$d,"spfEhloVerify":$d,"spfFromVerify":$d,"arcVerify":$d,"dmarcVerify":$d,"reverseIpVerify":$d}}},"a"],
+ ["x:MtaStageEhlo/set",{"update":{"singleton":{"rejectNonFqdn":{"match":{},"else":"false"}}}},"b"],
+ ["x:SpamSettings/set",{"update":{"singleton":{"enable":false}}},"c"]]
+EOT
+)
+	case "$res" in *notUpdated*|*'"type":"error"'*|*'"status":'*) echo "Applying the offline settings failed: $res" >&2; return 1 ;; esac
+	echo "STALWART_OFFLINE: sender authentication, EHLO FQDN check and spam filter are disabled (no DNS / internet needed)"
+	return 0
+}
+
+# Stalwart 1.3 blocks IP addresses permanently after a few requests for unknown URLs (reason portScanning), and everything coming through the
+# host (the webserver proxy for JMAP and the web UI, curl on the host) has the gateway of the Docker network as source address: one wrong URL
+# would block the webserver and with it EGroupware's mail integration for everybody. So the subnets of the networks of the container are allowed
+# (the allow list wins over the block list, both are only read on start of Stalwart), returns 0 if an entry was created
+# $1 user:password of an admin
+allow_docker_networks() {
+	subnets=$(for n in $(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' egroupware-mail 2>/dev/null)
+	do
+		docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}' "$n" 2>/dev/null
+	done)
+	[ -n "$subnets" ] || { echo "Could not find the Docker network of the Stalwart container, NOT allowing it in Stalwart!" >&2; return 1; }
+	have=$(jmap /dev/stdin "$1" -e "s/^//" <<EOT
+[["x:AllowedIp/get",{"ids":null},"a"]]
+EOT
+)
+	create=; n=0
+	for sub in $subnets
+	do
+		case "$have" in *"\"address\":\"$sub\""*) continue ;; esac
+		n=$((n+1))
+		create="$create${create:+,}\"s$n\":{\"address\":\"$sub\",\"reason\":\"egroupware-mail2: Docker network\"}"
+	done
+	[ -n "$create" ] || return 1
+	res=$(jmap /dev/stdin "$1" -e "s/^//" <<EOT
+[["x:AllowedIp/set",{"create":{$create}},"a"]]
+EOT
+)
+	case "$res" in *notCreated*|*'"type":"error"'*|*'"status":'*) echo "Allowing the Docker network in Stalwart failed: $res" >&2; return 1 ;; esac
 	return 0
 }
 
@@ -276,6 +326,9 @@ esac
 # web UI under /stalwart instead of /admin and /account (nginx.conf proxies it)
 set_url_prefix "$SERVICE" || true
 set_webui_url "$SERVICE" || true
+# never block the webserver (source: gateway of the Docker network) for requests to unknown URLs
+allow_docker_networks "$SERVICE" || true
+offline_settings "$SERVICE" || true
 # remove the bootstrap admin, but only if the service account exists and works, and only in the run which created it
 if [ -n "$BOOTSTRAP_ADMIN" -a -z "$SETUP_FAILED" ]
 then

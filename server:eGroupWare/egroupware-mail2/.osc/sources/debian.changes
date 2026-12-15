@@ -1,3 +1,14 @@
+egroupware-mail2 (1.1.20261215) hardy; urgency=low
+
+  * allow the subnets of the Docker networks of the container in Stalwart (x:AllowedIp): Stalwart 1.3 blocks IP addresses permanently after a few
+    requests for unknown URLs (portScanning), and the webserver proxy has the gateway of the Docker network as source address, so one wrong URL
+    under /stalwart/ would have blocked the webserver, and with it the web UI and EGroupware's mail integration, for everybody
+  * private CA: prepared block in docker-compose.override.yml to replace the CA bundle of the container with the one of the host, Stalwart validates the certificates
+    of https servers (eg. EGroupware for its webhooks), tested that webhooks reach a server with a private CA only with the mounted bundle
+  * STALWART_OFFLINE=1 in the environment of the setup disables sender authentication, the EHLO FQDN check and the spam filter for a Stalwart without internet access
+
+ -- Ralf Becker <rb@egroupware.org>  Tue, 15 Dec 2026 12:00 -0000
+
 egroupware-mail2 (1.1.20261214) hardy; urgency=low
 
   * a failed "docker compose pull" (eg. offline / air-gapped, image from a private registry) no longer prevents starting Stalwart with the local image,

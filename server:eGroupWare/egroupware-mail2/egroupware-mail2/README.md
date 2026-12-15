@@ -39,6 +39,17 @@ If no usable certificate is found (obtain it first, eg. with certbot, then run `
 For a certificate not from Let's Encrypt copy the renewed files to `/etc/egroupware-mail2/certificate.pem` / `.key` (key `root:2000`, mode 640)
 and run `cd /etc/egroupware-mail2; docker compose restart`.
 
+## Private CA
+Stalwart validates the certificate of every https server it talks to, eg. EGroupware for its webhooks, it does NOT ignore invalid certificates.
+If the certificate of EGroupware is issued by a private CA (not a public one like Let's Encrypt), install that CA on the host (`update-ca-certificates`
+resp. `update-ca-trust`) and replace the CA bundle of the container with the one of the host: uncomment the `volumes:` and the line of your distribution
+in `/etc/egroupware-mail2/docker-compose.override.yml` (it is prepared there, add the line to an existing `volumes:` of the `mail:` service instead of a second one),
+then run `cd /etc/egroupware-mail2; docker compose up -d`. Do not mount a single CA certificate instead, the bundle contains the public CAs too.
+
+## Blocked IP addresses
+Stalwart 1.3 blocks IP addresses permanently after a few requests for unknown URLs (reason `portScanning`). The webserver proxy reaches Stalwart with the
+gateway of the Docker network as source address, so `setup.sh` allows the subnets of the container's Docker networks (`x:AllowedIp` object, via JMAP or the web UI). To add this to an existing installation, repeat the setup: `HTTP_HOST=... dpkg-reconfigure egroupware-mail2`.
+
 ## Offline / air-gapped installation
 * A failed `docker compose pull` is ignored, if the image is available locally: load it (`docker load`) or use an internal registry with
   `image: <registry>/stalwartlabs/stalwart:v1-alpine` in the `mail:` service of `/etc/egroupware-mail2/docker-compose.override.yml`
@@ -46,4 +57,6 @@ and run `cd /etc/egroupware-mail2; docker compose restart`.
 * Stalwart downloads its web UI from GitHub on the first start. Offline set `STALWART_WEBUI_URL=<internal url of webui.zip>` in the environment of the setup,
   eg. `STALWART_WEBUI_URL=https://intranet.example.org/webui.zip HTTP_HOST=... dpkg-reconfigure egroupware-mail2`.
   `STALWART_WEBUI_UPDATE_INTERVAL` (milliseconds, default 3153600000000 = never) sets how often it is updated.
-
+* A Stalwart serving only its own domain without internet access does not need sender authentication (DKIM, SPF, DMARC, ARC, reverse DNS), the EHLO host name check
+  and the spam filter, they only cost time (every SMTP session waited 58s for DNS timeouts). `STALWART_OFFLINE=1` in the environment of the setup
+  disables them: `STALWART_OFFLINE=1 HTTP_HOST=... dpkg-reconfigure egroupware-mail2`. It is NOT meant for a server receiving mail from the internet.

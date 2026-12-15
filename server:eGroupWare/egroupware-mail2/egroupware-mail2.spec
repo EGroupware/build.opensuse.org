@@ -1,5 +1,5 @@
 Name: egroupware-mail2
-Version: 1.1.20261214
+Version: 1.1.20261215
 Release:
 Summary: EGroupware Mail: Stalwart in a container, integrated into EGroupware
 Group: Web/Database
@@ -8,7 +8,7 @@ URL: https://github.com/EGroupware/egroupware/wiki/EGroupwareMail
 Vendor: EGroupware GmbH, https://www.egroupware.org/
 Packager: Ralf Becker <rb@egroupware.org>
 
-# create with: COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf egroupware-mail2-1.1.20261214.tar.gz egroupware-mail2
+# create with: COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf egroupware-mail2-1.1.20261215.tar.gz egroupware-mail2
 Source: %{name}-%{version}.tar.gz
 
 # some defines in case we want to build it for an other distro
